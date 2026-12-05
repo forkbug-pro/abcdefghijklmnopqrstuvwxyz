@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; background: #0f172a; color: #f8fafc; overflow: hidden; }
+#tabBar { display: flex; align-items: center; gap: 4px; padding: 6px 8px 0; background: #020617; border-bottom: 1px solid #1e293b; overflow-x: auto; }
+.tab { display: flex; align-items: center; gap: 7px; padding: 7px 12px; background: #0f172a; color: #94a3b8; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 13px; max-width: 195px; min-width: 115px; user-select: none; border: 1px solid transparent; border-bottom: none; }
+.tab.active { background: #1e293b; color: #f8fafc; border-color: #334155; font-weight: 600; }
+.tab-spinner { width: 12px; height: 12px; border: 2px solid #475569; border-top-color: #3b82f6; border-radius: 50%; animation: spin 0.75s linear infinite; display: none; flex-shrink: 0; }
+.tab.loading .tab-spinner { display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tab-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-close { font-size: 15px; line-height: 1; padding: 1px 5px; border-radius: 4px; color: #64748b; }
+.tab-close:hover { background: #334155; color: #f8fafc; }
+#newTabBtn { padding: 5px 10px; margin-bottom: 4px; background: transparent; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; cursor: pointer; font-size: 16px; }
+#bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: #1e293b; border-bottom: 1px solid #334155; }
+.nav-btn, select, input { padding: 7px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 14px; }
+#urlInput { flex: 2; min-width: 200px; }
+#wispInput { flex: 1; min-width: 170px; color: #94a3b8; }
+#goBtn { padding: 8px 14px; border-radius: 6px; cursor: pointer; background: #3b82f6; border: none; color: #fff; font-weight: 600; }
+#loadingBar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0%; background: #38bdf8; box-shadow: 0 0 8px #38bdf8; opacity: 0; pointer-events: none; }
+#loadingBar.active { opacity: 1; width: 78%; transition: width 8s cubic-bezier(0.1, 0.5, 0.1, 1), opacity 0.15s; }
+#loadingBar.done { opacity: 0; width: 100%; transition: width 0.15s, opacity 0.35s 0.15s; }
+#frames { flex: 1; position: relative; background: #fff; }
+#frames iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; display: none; background: #fff; }
+#frames iframe.active { display: block; }

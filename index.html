@@ -4,105 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Static Dual Proxy</title>
-  <style>
-    body { margin: 0; font-family: system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; background: #0f172a; color: #f8fafc; }
-    #bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: #1e293b; border-bottom: 1px solid #334155; }
-    select, input, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 14px; }
-    #urlInput { flex: 2; min-width: 200px; }
-    #wispInput { flex: 1; min-width: 180px; color: #94a3b8; }
-    button { cursor: pointer; background: #3b82f6; border: none; font-weight: 600; }
-    button:hover { background: #2563eb; }
-    iframe { flex: 1; border: none; width: 100%; background: #ffffff; }
-  </style>
+  <link rel="stylesheet" href="./assets/style.css" />
   <script src="./assets/bare-index.js"></script>
   <script src="./assets/scramjet.all.js"></script>
   <script src="./assets/uv.bundle.js"></script>
   <script src="./assets/uv.config.js"></script>
 </head>
 <body>
+  <div id="tabBar"><button id="newTabBtn" type="button">+</button></div>
   <form id="bar">
-    <select id="engine">
-      <option value="scramjet">Scramjet</option>
-      <option value="uv">Ultraviolet (UV)</option>
-    </select>
-    <input id="urlInput" type="text" placeholder="Enter URL (e.g. wikipedia.org) or Google search..." required />
-    <input id="wispInput" type="text" value="wss://wisp.mercurywork.shop/" title="Wisp Server URL" />
-    <button type="submit">Go</button>
+    <button id="backBtn" class="nav-btn" type="button">&#8592;</button>
+    <button id="fwdBtn" class="nav-btn" type="button">&#8594;</button>
+    <button id="reloadBtn" class="nav-btn" type="button">&#8635;</button>
+    <select id="engine"><option value="scramjet">Scramjet</option><option value="uv">Ultraviolet (UV)</option></select>
+    <input id="urlInput" type="text" placeholder="Enter URL or Google search..." required />
+    <input id="wispInput" type="text" value="wss://wisp.mercurywork.shop/" />
+    <button id="goBtn" type="submit">Go</button>
+    <div id="loadingBar"></div>
   </form>
-  <iframe id="frame"></iframe>
-
-  <script>
-    const assetsPath = new URL("./assets/", location.href).pathname;
-
-    const { ScramjetController } = $scramjetLoadController();
-    const scramjet = new ScramjetController({
-      prefix: assetsPath + "scramjet/",
-      files: {
-        wasm: assetsPath + "scramjet.wasm.wasm",
-        all: assetsPath + "scramjet.all.js",
-        sync: assetsPath + "scramjet.sync.js",
-      },
-    });
-
-    const workerUrl = new URL("./assets/bare-worker.js", location.href).href;
-    const connection = new BareMux.BareMuxConnection(workerUrl);
-    let currentWisp = "";
-
-    async function setup() {
-      await scramjet.init();
-
-      // Remove old separate UV worker if present
-      const regs = await navigator.serviceWorker.getRegistrations();
-      for (const r of regs) {
-        if (r.active && r.active.scriptURL.endsWith("uv-sw.js")) {
-          await r.unregister();
-        }
-      }
-
-      const reg = await navigator.serviceWorker.register("./assets/sw.js", { scope: assetsPath });
-      await reg.update();
-
-      // Wait until the unified Service Worker is fully active before allowing navigation
-      const sw = reg.installing || reg.waiting || reg.active;
-      if (sw && sw.state !== "activated") {
-        await new Promise((resolve) => {
-          sw.addEventListener("statechange", () => {
-            if (sw.state === "activated") resolve();
-          });
-        });
-      }
-    }
-
-    const ready = setup();
-
-    function formatInput(input) {
-      input = input.trim();
-      if (/^https?:\/\//i.test(input)) return input;
-      if (input.includes(".") && !input.includes(" ")) return "https://" + input;
-      return "https://google.com" + encodeURIComponent(input);
-    }
-
-    document.getElementById("bar").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      await ready;
-
-      const wispUrl = document.getElementById("wispInput").value.trim();
-      if (wispUrl !== currentWisp) {
-        const libcurlAbsoluteUrl = new URL("./assets/epoxy-v2.mjs", location.href).href;
-        await connection.setTransport(libcurlAbsoluteUrl, [{ wisp: wispUrl }]);
-        currentWisp = wispUrl;
-      }
-
-      const targetUrl = formatInput(document.getElementById("urlInput").value);
-      const engine = document.getElementById("engine").value;
-      const frame = document.getElementById("frame");
-
-      if (engine === "scramjet") {
-        frame.src = scramjet.encodeUrl(targetUrl);
-      } else {
-        frame.src = __uv$config.prefix + __uv$config.encodeUrl(targetUrl);
-      }
-    });
-  </script>
+  <div id="frames"></div>
+  <script src="./assets/app.js"></script>
 </body>
 </html>
