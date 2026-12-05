@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Static Dual Proxy</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; background: #0f172a; color: #f8fafc; }
+    #bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: #1e293b; border-bottom: 1px solid #334155; }
+    select, input, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 14px; }
+    #urlInput { flex: 2; min-width: 200px; }
+    #wispInput { flex: 1; min-width: 180px; color: #94a3b8; }
+    button { cursor: pointer; background: #3b82f6; border: none; font-weight: 600; }
+    button:hover { background: #2563eb; }
+    iframe { flex: 1; border: none; width: 100%; background: #ffffff; }
+  </style>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="./uv.config.js"></script>
+</head>
+<body>
+  <form id="bar">
+    <select id="engine">
+      <option value="scramjet">Scramjet</option>
+      <option value="uv">Ultraviolet (UV)</option>
+    </select>
+    <input id="urlInput" type="text" placeholder="Enter URL (e.g. wikipedia.org) or search..." required />
+    <input id="wispInput" type="text" value="wss://wisp.mercurywork.shop/" title="Wisp Server URL" />
+    <button type="submit">Go</button>
+  </form>
+  <iframe id="frame"></iframe>
+
+  <script>
+    const SCRAM_CDN = "https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@1.1.0/dist";
+    const LIBCURL_CDN = "https://jsdelivr.net";
+
+    const { ScramjetController } = $scramjetLoadController();
+    const scramjet = new ScramjetController({
+      files: {
+        wasm: `${SCRAM_CDN}/scramjet.wasm.wasm`,
+        all: `${SCRAM_CDN}/scramjet.all.js`,
+        sync: `${SCRAM_CDN}/scramjet.sync.js`,
+      },
+    });
+
+    const connection = new BareMux.BareMuxConnection("./bare-worker.js");
+    let currentWisp = "";
+
+    async function setup() {
+      await scramjet.init();
+      await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+      await navigator.serviceWorker.register("./uv-sw.js", { scope: "./uv/service/" });
+    }
+
+    const ready = setup();
+
+    function formatInput(input) {
+      input = input.trim();
+      if (/^https?:\/\//i.test(input)) return input;
+      if (input.includes(".") && !input.includes(" ")) return "https://" + input;
+      return "https://duckduckgo.com" + encodeURIComponent(input);
+    }
+
+    document.getElementById("bar").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await ready;
+
+      const wispUrl = document.getElementById("wispInput").value.trim();
+      if (wispUrl !== currentWisp) {
+        await connection.setTransport(LIBCURL_CDN, [{ wisp: wispUrl }]);
+        currentWisp = wispUrl;
+      }
+
+      const targetUrl = formatInput(document.getElementById("urlInput").value);
+      const engine = document.getElementById("engine").value;
+      const frame = document.getElementById("frame");
+
+      if (engine === "scramjet") {
+        frame.src = scramjet.encodeUrl(targetUrl);
+      } else {
+        frame.src = __uv$config.prefix + __uv$config.encodeUrl(targetUrl);
+      }
+    });
+  </script>
+</body>
+</html>
