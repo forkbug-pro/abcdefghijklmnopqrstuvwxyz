@@ -90,3 +90,4 @@ document.getElementById("bar").onsubmit = async e => {
   tab.iframe.src = eng === "scramjet" ? scramjet.encodeUrl(url) : __uv$config.prefix + __uv$config.encodeUrl(url);
 };
 createTab();
+createTab();
