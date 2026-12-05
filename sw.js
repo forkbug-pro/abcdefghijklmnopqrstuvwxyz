@@ -1,4 +1,4 @@
-importScripts("https://jsdelivr.net");
+importScripts("./scramjet.all.js");
 
 const { ScramjetServiceWorker } = $scramjetLoadWorker();
 const scramjet = new ScramjetServiceWorker();
