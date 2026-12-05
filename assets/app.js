@@ -1,12 +1,41 @@
 import EpoxyModule from "./epoxy-sj2.mjs";
 
 const assetsPath = new URL("./assets/", location.href).pathname;
-const wisp = "ws" + "s://" + ["my-wisp-server-l94b", "onrender", "com"].join(".") + "/wisp/";
+const host = ["my-wisp-server-l94b", "onrender", "com"].join(".");
+const wisp = "ws" + "s://" + host + "/wisp/";
+const pingUrl = "ht" + "tps://" + host + "/";
 document.getElementById("wispInput").value = wisp;
 
 const bareMux = new BareMux.BareMuxConnection(new URL("./assets/bare-worker.js", location.href).href);
 const EpoxyClient = EpoxyModule.EpoxyClient || EpoxyModule.default || EpoxyModule;
-let sjController = null, uvReady = false, activeTabId = null, tabCounter = 0;
+let sjController = null, uvReady = false, activeTabId = null, tabCounter = 0, lastPing = 0;
+
+const wakeOverlay = document.createElement("div");
+wakeOverlay.id = "wakeOverlay";
+wakeOverlay.innerHTML = `<div class="wake-spinner"></div><h2>Waking up server...</h2><p>Your private Render server sleeps after 15 minutes of inactivity. This usually takes 30–50 seconds.</p><div id="wakeTimer">0s elapsed</div>`;
+document.body.appendChild(wakeOverlay);
+
+async function ensureServerAwake() {
+  if (Date.now() - lastPing < 13 * 60 * 1000) return;
+  let secs = 0, tick = null;
+  const showTimer = setTimeout(() => {
+    wakeOverlay.classList.add("active");
+    tick = setInterval(() => {
+      secs++;
+      document.getElementById("wakeTimer").textContent = `${secs}s elapsed`;
+    }, 1000);
+  }, 700);
+
+  try {
+    await fetch(pingUrl, { mode: "no-cors", cache: "no-store" });
+    lastPing = Date.now();
+  } catch {} finally {
+    clearTimeout(showTimer);
+    if (tick) clearInterval(tick);
+    wakeOverlay.classList.remove("active");
+    document.getElementById("wakeTimer").textContent = "0s elapsed";
+  }
+}
 
 const SHORTCUTS = [
   { name: "Claude", icon: "C", url: "https://claude.ai" },
@@ -40,6 +69,7 @@ const engineSelect = document.getElementById("engine"), searchSelect = document.
 const loadingBar = document.getElementById("loadingBar");
 
 const ready = (async () => {
+  const wakeTask = ensureServerAwake();
   const reg = await navigator.serviceWorker.register("./assets/sw.js", { scope: assetsPath });
   await reg.update();
   const sw = reg.installing || reg.waiting || reg.active;
@@ -57,6 +87,7 @@ const ready = (async () => {
     }
   });
   await sjController.wait();
+  await wakeTask;
   setInterval(() => activeSW?.postMessage("keepalive"), 15000);
 })();
 
@@ -83,6 +114,8 @@ async function navigateTab(tab, rawInput) {
   if (tab.id === activeTabId) tab.ntpEl.classList.remove("active");
   setLoading(tab, true);
   await ready;
+  await ensureServerAwake();
+  lastPing = Date.now();
 
   const eng = engineSelect.value;
   const url = /^https?:\/\//i.test(raw) ? raw : (raw.includes(".") && !raw.includes(" ") ? "https://" + raw : getSearchUrl(raw));
