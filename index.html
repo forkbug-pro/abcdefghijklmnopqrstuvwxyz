@@ -14,10 +14,10 @@
     button:hover { background: #2563eb; }
     iframe { flex: 1; border: none; width: 100%; background: #ffffff; }
   </style>
-  <script src="./bare-index.js"></script>
-  <script src="./scramjet.all.js"></script>
-  <script src="./uv.bundle.js"></script>
-  <script src="./uv.config.js"></script>
+  <script src="./assets/bare-index.js"></script>
+  <script src="./assets/scramjet.all.js"></script>
+  <script src="./assets/uv.bundle.js"></script>
+  <script src="./assets/uv.config.js"></script>
 </head>
 <body>
   <form id="bar">
@@ -25,33 +25,33 @@
       <option value="scramjet">Scramjet</option>
       <option value="uv">Ultraviolet (UV)</option>
     </select>
-    <input id="urlInput" type="text" placeholder="Enter URL (e.g. wikipedia.org) or search..." required />
+    <input id="urlInput" type="text" placeholder="Enter URL (e.g. wikipedia.org) or Google search..." required />
     <input id="wispInput" type="text" value="wss://wisp.mercurywork.shop/" title="Wisp Server URL" />
     <button type="submit">Go</button>
   </form>
   <iframe id="frame"></iframe>
 
   <script>
-    const basePath = new URL("./", location.href).pathname;
+    const assetsPath = new URL("./assets/", location.href).pathname;
 
     const { ScramjetController } = $scramjetLoadController();
     const scramjet = new ScramjetController({
-      prefix: basePath + "scramjet/",
+      prefix: assetsPath + "scramjet/",
       files: {
-        wasm: basePath + "scramjet.wasm.wasm",
-        all: basePath + "scramjet.all.js",
-        sync: basePath + "scramjet.sync.js",
+        wasm: assetsPath + "scramjet.wasm.wasm",
+        all: assetsPath + "scramjet.all.js",
+        sync: assetsPath + "scramjet.sync.js",
       },
     });
 
-    const workerUrl = new URL("./bare-worker.js", location.href).href;
+    const workerUrl = new URL("./assets/bare-worker.js", location.href).href;
     const connection = new BareMux.BareMuxConnection(workerUrl);
     let currentWisp = "";
 
     async function setup() {
       await scramjet.init();
-      await navigator.serviceWorker.register("./sw.js", { scope: basePath });
-      await navigator.serviceWorker.register("./uv-sw.js", { scope: basePath + "uv/service/" });
+      await navigator.serviceWorker.register("./assets/sw.js", { scope: assetsPath });
+      await navigator.serviceWorker.register("./assets/uv-sw.js", { scope: assetsPath + "uv/service/" });
     }
 
     const ready = setup();
@@ -60,7 +60,7 @@
       input = input.trim();
       if (/^https?:\/\//i.test(input)) return input;
       if (input.includes(".") && !input.includes(" ")) return "https://" + input;
-      return "https://duckduckgo.com" + encodeURIComponent(input);
+      return "https://google.com" + encodeURIComponent(input);
     }
 
     document.getElementById("bar").addEventListener("submit", async (e) => {
@@ -69,7 +69,7 @@
 
       const wispUrl = document.getElementById("wispInput").value.trim();
       if (wispUrl !== currentWisp) {
-        const libcurlAbsoluteUrl = new URL("./libcurl.mjs", location.href).href;
+        const libcurlAbsoluteUrl = new URL("./assets/libcurl.mjs", location.href).href;
         await connection.setTransport(libcurlAbsoluteUrl, [{ wisp: wispUrl }]);
         currentWisp = wispUrl;
       }
