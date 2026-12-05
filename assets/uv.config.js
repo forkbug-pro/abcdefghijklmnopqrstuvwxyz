@@ -1,12 +1,12 @@
-const basePath = location.pathname.replace(/\/[^/]*$/, "/");
+const assetsPath = new URL("./", document.currentScript ? document.currentScript.src : location.href).pathname;
 
 self.__uv$config = {
-  prefix: basePath + "uv/service/",
+  prefix: assetsPath + "uv/service/",
   encodeUrl: Ultraviolet.codec.xor.encode,
   decodeUrl: Ultraviolet.codec.xor.decode,
-  handler: basePath + "uv.handler.js",
-  client: basePath + "uv.client.js",
-  bundle: basePath + "uv.bundle.js",
-  config: basePath + "uv.config.js",
-  sw: basePath + "uv.sw.js",
+  handler: assetsPath + "uv.handler.js",
+  client: assetsPath + "uv.client.js",
+  bundle: assetsPath + "uv.bundle.js",
+  config: assetsPath + "uv.config.js",
+  sw: assetsPath + "uv.sw.js",
 };
