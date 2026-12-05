@@ -8,6 +8,15 @@ const bareMux = new BareMux.BareMuxConnection(new URL("./assets/bare-worker.js",
 const EpoxyClient = EpoxyModule.EpoxyClient || EpoxyModule.default || EpoxyModule;
 let sjController = null, uvReady = false, activeTabId = null, tabCounter = 0;
 
+const SHORTCUTS = [
+  { name: "Claude", icon: "C", url: "https://claude.ai" },
+  { name: "YouTube", icon: "Y", url: "https://youtube.com" },
+  { name: "DuckDuckGo", icon: "D", url: "https://duckduckgo.com" },
+  { name: "Wikipedia", icon: "W", url: "https://wikipedia.org" },
+  { name: "Reddit", icon: "R", url: "https://reddit.com" },
+  { name: "GitHub", icon: "G", url: "https://github.com" }
+];
+
 function createSjTransport(wispUrl) {
   const client = new EpoxyClient({ wisp: wispUrl });
   return {
@@ -35,7 +44,6 @@ const ready = (async () => {
   await reg.update();
   const sw = reg.installing || reg.waiting || reg.active;
   if (sw && sw.state !== "activated") await new Promise(r => sw.addEventListener("statechange", () => sw.state === "activated" && r()));
-
   const activeSW = navigator.serviceWorker.controller || reg.active;
   const { Controller } = window.$scramjetController;
   sjController = new Controller({
@@ -61,13 +69,64 @@ function setLoading(tab, val) {
   tab.tabEl.classList.toggle("loading", val);
   if (tab.id === activeTabId) loadingBar.className = val ? "active" : "done";
 }
+function getSearchUrl(q) {
+  const s = searchSelect.value;
+  const base = s === "edge" ? ["https://www", "bing", "com/search"].join(".")
+             : s === "duck" ? ["https://duckduckgo", "com/"].join(".")
+             : ["https://www", "google", "com/search"].join(".");
+  return base + "?" + "q=" + encodeURIComponent(q);
+}
+async function navigateTab(tab, rawInput) {
+  const raw = rawInput.trim();
+  if (!raw) return;
+  tab.isNew = false;
+  if (tab.id === activeTabId) tab.ntpEl.classList.remove("active");
+  setLoading(tab, true);
+  await ready;
+
+  const eng = engineSelect.value;
+  const url = /^https?:\/\//i.test(raw) ? raw : (raw.includes(".") && !raw.includes(" ") ? "https://" + raw : getSearchUrl(raw));
+  tab.url = raw; tab.engine = eng; tab.tabEl.querySelector(".tab-title").textContent = tab.title = raw;
+  if (tab.id === activeTabId) urlInput.value = raw;
+
+  if (eng === "scramjet") {
+    if (!tab.sjFrame) tab.sjFrame = sjController.createFrame(tab.iframe);
+    tab.sjFrame.go(url);
+  } else {
+    if (!uvReady) {
+      await bareMux.setTransport(new URL("./assets/epoxy-v2.mjs", location.href).href, [{ wisp }]);
+      uvReady = true;
+    }
+    tab.iframe.src = __uv$config.prefix + __uv$config.encodeUrl(url);
+  }
+}
+function buildNtp(tab) {
+  const ntp = document.createElement("div");
+  ntp.className = "ntp";
+  ntp.innerHTML = `<h1>New Tab</h1><form class="ntp-form"><input type="text" placeholder="Search or enter website URL..." required /><button type="submit">Go</button></form><div class="ntp-grid"></div>`;
+  const grid = ntp.querySelector(".ntp-grid");
+  for (const sc of SHORTCUTS) {
+    const card = document.createElement("div");
+    card.className = "ntp-card";
+    card.innerHTML = `<div class="ntp-icon">${sc.icon}</div><span>${sc.name}</span>`;
+    card.onclick = () => navigateTab(tab, sc.url);
+    grid.appendChild(card);
+  }
+  ntp.querySelector("form").onsubmit = e => {
+    e.preventDefault();
+    navigateTab(tab, ntp.querySelector("input").value);
+  };
+  framesContainer.appendChild(ntp);
+  return ntp;
+}
 function createTab() {
   const id = ++tabCounter, tabEl = document.createElement("div"), iframe = document.createElement("iframe");
   tabEl.className = "tab";
   tabEl.innerHTML = `<span class="tab-spinner"></span><span class="tab-title">New Tab</span><span class="tab-close">&times;</span>`;
   framesContainer.appendChild(iframe);
   tabBar.insertBefore(tabEl, newTabBtn);
-  const tab = { id, title: "New Tab", url: "", engine: "scramjet", loading: false, tabEl, iframe, sjFrame: null };
+  const tab = { id, title: "New Tab", url: "", engine: "scramjet", loading: false, isNew: true, tabEl, iframe, ntpEl: null, sjFrame: null };
+  tab.ntpEl = buildNtp(tab);
   tabs.push(tab);
   tabEl.onclick = e => e.target.classList.contains("tab-close") ? closeTab(id) : switchTab(id);
   iframe.onload = () => {
@@ -85,6 +144,7 @@ function switchTab(id) {
     const on = t.id === id;
     t.tabEl.classList.toggle("active", on);
     t.iframe.classList.toggle("active", on);
+    t.ntpEl.classList.toggle("active", on && t.isNew);
     if (on) { urlInput.value = t.url; engineSelect.value = t.engine; }
   }
 }
@@ -92,42 +152,17 @@ function closeTab(id) {
   const idx = tabs.findIndex(t => t.id === id);
   if (idx === -1) return;
   const [rem] = tabs.splice(idx, 1);
-  rem.tabEl.remove(); rem.iframe.remove();
+  rem.tabEl.remove(); rem.iframe.remove(); rem.ntpEl.remove();
   tabs.length ? (activeTabId === id && switchTab(tabs[Math.min(idx, tabs.length - 1)].id)) : createTab();
 }
-newTabBtn.onclick = () => { createTab(); urlInput.focus(); };
+newTabBtn.onclick = () => createTab();
 engineSelect.onchange = () => { const t = getActiveTab(); if (t) t.engine = engineSelect.value; };
 document.getElementById("backBtn").onclick = () => { const t = getActiveTab(); if (t?.sjFrame) t.sjFrame.back(); else try { t?.iframe.contentWindow.history.back(); } catch {} };
 document.getElementById("fwdBtn").onclick = () => { const t = getActiveTab(); if (t?.sjFrame) t.sjFrame.forward(); else try { t?.iframe.contentWindow.history.forward(); } catch {} };
 document.getElementById("reloadBtn").onclick = () => { const t = getActiveTab(); if (t?.sjFrame) t.sjFrame.reload(); else try { t?.iframe.contentWindow.location.reload(); } catch {} };
 
-function getSearchUrl(q) {
-  const s = searchSelect.value;
-  const base = s === "edge" ? ["https://www", "bing", "com/search"].join(".")
-             : s === "duck" ? ["https://duckduckgo", "com/"].join(".")
-             : ["https://www", "google", "com/search"].join(".");
-  return base + "?" + "q=" + encodeURIComponent(q);
-}
-
-document.getElementById("bar").addEventListener("submit", async e => {
+document.getElementById("bar").addEventListener("submit", e => {
   e.preventDefault();
-  const tab = getActiveTab();
-  setLoading(tab, true);
-  await ready;
-
-  const raw = urlInput.value.trim(), eng = engineSelect.value;
-  const url = /^https?:\/\//i.test(raw) ? raw : (raw.includes(".") && !raw.includes(" ") ? "https://" + raw : getSearchUrl(raw));
-  tab.url = raw; tab.engine = eng; tab.tabEl.querySelector(".tab-title").textContent = tab.title = raw;
-
-  if (eng === "scramjet") {
-    if (!tab.sjFrame) tab.sjFrame = sjController.createFrame(tab.iframe);
-    tab.sjFrame.go(url);
-  } else {
-    if (!uvReady) {
-      await bareMux.setTransport(new URL("./assets/epoxy-v2.mjs", location.href).href, [{ wisp }]);
-      uvReady = true;
-    }
-    tab.iframe.src = __uv$config.prefix + __uv$config.encodeUrl(url);
-  }
+  navigateTab(getActiveTab(), urlInput.value);
 });
 createTab();
