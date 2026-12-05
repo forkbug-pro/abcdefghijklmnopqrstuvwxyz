@@ -1,22 +1,38 @@
+import EpoxyModule from "./epoxy-sj2.mjs";
+
 const assetsPath = new URL("./assets/", location.href).pathname;
-const { ScramjetController } = $scramjetLoadController();
-const scramjet = new ScramjetController({
-  prefix: assetsPath + "scramjet/",
-  files: { wasm: assetsPath + "scramjet.wasm.wasm", all: assetsPath + "scramjet.all.js", sync: assetsPath + "scramjet.sync.js" }
-});
-const connection = new BareMux.BareMuxConnection(new URL("./assets/bare-worker.js", location.href).href);
-let currentWisp = "", activeTabId = null, tabCounter = 0;
+const wisp = "ws" + "s://" + ["my-wisp-server-l94b", "onrender", "com"].join(".") + "/wisp/";
+document.getElementById("wispInput").value = wisp;
+
+const bareMux = new BareMux.BareMuxConnection(new URL("./assets/bare-worker.js", location.href).href);
+const EpoxyClient = EpoxyModule.EpoxyClient || EpoxyModule.default || EpoxyModule;
+let sjController = null, uvReady = false, activeTabId = null, tabCounter = 0;
+
 const tabs = [], tabBar = document.getElementById("tabBar"), newTabBtn = document.getElementById("newTabBtn");
 const framesContainer = document.getElementById("frames"), urlInput = document.getElementById("urlInput");
 const engineSelect = document.getElementById("engine"), searchSelect = document.getElementById("searchEngine");
 const loadingBar = document.getElementById("loadingBar");
 
 const ready = (async () => {
-  await scramjet.init();
   const reg = await navigator.serviceWorker.register("./assets/sw.js", { scope: assetsPath });
   await reg.update();
   const sw = reg.installing || reg.waiting || reg.active;
   if (sw && sw.state !== "activated") await new Promise(r => sw.addEventListener("statechange", () => sw.state === "activated" && r()));
+
+  const activeSW = navigator.serviceWorker.controller || reg.active;
+  const { Controller } = window.$scramjetController;
+  sjController = new Controller({
+    serviceworker: activeSW,
+    transport: new EpoxyClient({ wisp }),
+    config: {
+      prefix: assetsPath + "sj/",
+      scramjetPath: assetsPath + "scramjet.js",
+      wasmPath: assetsPath + "scramjet.wasm",
+      injectPath: assetsPath + "controller.inject.js"
+    }
+  });
+  await sjController.wait();
+  setInterval(() => activeSW?.postMessage("keepalive"), 15000);
 })();
 
 document.getElementById("toggleBarBtn").onclick = () => document.body.classList.add("collapsed");
@@ -34,7 +50,7 @@ function createTab() {
   tabEl.innerHTML = `<span class="tab-spinner"></span><span class="tab-title">New Tab</span><span class="tab-close">&times;</span>`;
   framesContainer.appendChild(iframe);
   tabBar.insertBefore(tabEl, newTabBtn);
-  const tab = { id, title: "New Tab", url: "", engine: "scramjet", loading: false, tabEl, iframe };
+  const tab = { id, title: "New Tab", url: "", engine: "scramjet", loading: false, tabEl, iframe, sjFrame: null };
   tabs.push(tab);
   tabEl.onclick = e => e.target.classList.contains("tab-close") ? closeTab(id) : switchTab(id);
   iframe.onload = () => {
@@ -64,16 +80,16 @@ function closeTab(id) {
 }
 newTabBtn.onclick = () => { createTab(); urlInput.focus(); };
 engineSelect.onchange = () => { const t = getActiveTab(); if (t) t.engine = engineSelect.value; };
-document.getElementById("backBtn").onclick = () => { try { getActiveTab()?.iframe.contentWindow.history.back(); } catch {} };
-document.getElementById("fwdBtn").onclick = () => { try { getActiveTab()?.iframe.contentWindow.history.forward(); } catch {} };
-document.getElementById("reloadBtn").onclick = () => { try { getActiveTab()?.iframe.contentWindow.location.reload(); } catch {} };
+document.getElementById("backBtn").onclick = () => { const t = getActiveTab(); if (t?.sjFrame) t.sjFrame.back(); else try { t?.iframe.contentWindow.history.back(); } catch {} };
+document.getElementById("fwdBtn").onclick = () => { const t = getActiveTab(); if (t?.sjFrame) t.sjFrame.forward(); else try { t?.iframe.contentWindow.history.forward(); } catch {} };
+document.getElementById("reloadBtn").onclick = () => { const t = getActiveTab(); if (t?.sjFrame) t.sjFrame.reload(); else try { t?.iframe.contentWindow.location.reload(); } catch {} };
 
-function getSearchUrl(query) {
+function getSearchUrl(q) {
   const s = searchSelect.value;
   const base = s === "edge" ? ["https://www", "bing", "com/search"].join(".")
              : s === "duck" ? ["https://duckduckgo", "com/"].join(".")
              : ["https://www", "google", "com/search"].join(".");
-  return base + "?" + "q=" + encodeURIComponent(query);
+  return base + "?" + "q=" + encodeURIComponent(q);
 }
 
 document.getElementById("bar").addEventListener("submit", async e => {
@@ -81,14 +97,20 @@ document.getElementById("bar").addEventListener("submit", async e => {
   const tab = getActiveTab();
   setLoading(tab, true);
   await ready;
-  const wisp = "ws" + "s://" + ["my-wisp-server-l94b", "onrender", "com"].join(".") + "/wisp/"; document.getElementById("wispInput").value = wisp;
-  if (wisp !== currentWisp) {
-    await connection.setTransport(new URL("./assets/epoxy-v2.mjs", location.href).href, [{ wisp }]);
-    currentWisp = wisp;
-  }
+
   const raw = urlInput.value.trim(), eng = engineSelect.value;
   const url = /^https?:\/\//i.test(raw) ? raw : (raw.includes(".") && !raw.includes(" ") ? "https://" + raw : getSearchUrl(raw));
   tab.url = raw; tab.engine = eng; tab.tabEl.querySelector(".tab-title").textContent = tab.title = raw;
-  tab.iframe.src = eng === "scramjet" ? scramjet.encodeUrl(url) : __uv$config.prefix + __uv$config.encodeUrl(url);
+
+  if (eng === "scramjet") {
+    if (!tab.sjFrame) tab.sjFrame = sjController.createFrame(tab.iframe);
+    tab.sjFrame.go(url);
+  } else {
+    if (!uvReady) {
+      await bareMux.setTransport(new URL("./assets/epoxy-v2.mjs", location.href).href, [{ wisp }]);
+      uvReady = true;
+    }
+    tab.iframe.src = __uv$config.prefix + __uv$config.encodeUrl(url);
+  }
 });
 createTab();

@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Static Dual Proxy</title>
   <link rel="stylesheet" href="./assets/style.css" />
+  <script src="./assets/scramjet.js"></script>
+  <script src="./assets/controller.api.js"></script>
   <script src="./assets/bare-index.js"></script>
-  <script src="./assets/scramjet.all.js"></script>
   <script src="./assets/uv.bundle.js"></script>
   <script src="./assets/uv.config.js"></script>
 </head>
@@ -19,7 +20,7 @@
       <button id="fwdBtn" class="nav-btn" type="button" title="Forward">&#8594;</button>
       <button id="reloadBtn" class="nav-btn" type="button" title="Reload">&#8635;</button>
       <select id="engine" title="Proxy Engine">
-        <option value="scramjet">Scramjet</option>
+        <option value="scramjet">Scramjet v2</option>
         <option value="uv">Ultraviolet (UV)</option>
       </select>
       <select id="searchEngine" title="Search Engine">
@@ -35,6 +36,6 @@
     </form>
   </div>
   <div id="frames"></div>
-  <script src="./assets/app.js"></script>
+  <script type="module" src="./assets/app.js"></script>
 </body>
 </html>
