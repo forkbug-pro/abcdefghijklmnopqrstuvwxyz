@@ -88,7 +88,7 @@
 
       const wispUrl = document.getElementById("wispInput").value.trim();
       if (wispUrl !== currentWisp) {
-        const libcurlAbsoluteUrl = new URL("./assets/libcurl-v1.mjs", location.href).href;
+        const libcurlAbsoluteUrl = new URL("./assets/epoxy-v2.mjs", location.href).href;
         await connection.setTransport(libcurlAbsoluteUrl, [{ wisp: wispUrl }]);
         currentWisp = wispUrl;
       }
