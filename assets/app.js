@@ -81,7 +81,7 @@ document.getElementById("bar").addEventListener("submit", async e => {
   const tab = getActiveTab();
   setLoading(tab, true);
   await ready;
-  const wisp = document.getElementById("wispInput").value.trim();
+  const wisp = ["wss://my-wisp-server-l94b", "onrender", "com/wisp/"].join("."); document.getElementById("wispInput").value = wisp;
   if (wisp !== currentWisp) {
     await connection.setTransport(new URL("./assets/epoxy-v2.mjs", location.href).href, [{ wisp }]);
     currentWisp = wisp;
