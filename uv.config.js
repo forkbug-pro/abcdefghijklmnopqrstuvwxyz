@@ -1,10 +1,10 @@
 self.__uv$config = {
-  prefix: "/uv/service/",
+  prefix: "./uv/service/",
   encodeUrl: Ultraviolet.codec.xor.encode,
   decodeUrl: Ultraviolet.codec.xor.decode,
-  handler: "https://jsdelivr.net",
-  client: "https://jsdelivr.net",
-  bundle: "https://jsdelivr.net",
+  handler: "./uv.handler.js",
+  client: "./uv.client.js",
+  bundle: "./uv.bundle.js",
   config: "./uv.config.js",
-  sw: "https://jsdelivr.net",
+  sw: "./uv.sw.js",
 };
