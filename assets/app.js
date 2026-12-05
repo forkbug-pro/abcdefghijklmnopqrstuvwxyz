@@ -8,30 +8,25 @@ const connection = new BareMux.BareMuxConnection(new URL("./assets/bare-worker.j
 let currentWisp = "", activeTabId = null, tabCounter = 0;
 const tabs = [], tabBar = document.getElementById("tabBar"), newTabBtn = document.getElementById("newTabBtn");
 const framesContainer = document.getElementById("frames"), urlInput = document.getElementById("urlInput");
-const engineSelect = document.getElementById("engine"), loadingBar = document.getElementById("loadingBar");
+const engineSelect = document.getElementById("engine"), searchSelect = document.getElementById("searchEngine");
+const loadingBar = document.getElementById("loadingBar");
 
 const ready = (async () => {
   await scramjet.init();
-  for (const r of await navigator.serviceWorker.getRegistrations()) {
-    if (r.active?.scriptURL.endsWith("uv-sw.js")) await r.unregister();
-  }
   const reg = await navigator.serviceWorker.register("./assets/sw.js", { scope: assetsPath });
   await reg.update();
   const sw = reg.installing || reg.waiting || reg.active;
-  if (sw && sw.state !== "activated") await new Promise(res => sw.addEventListener("statechange", () => sw.state === "activated" && res()));
+  if (sw && sw.state !== "activated") await new Promise(r => sw.addEventListener("statechange", () => sw.state === "activated" && r()));
 })();
 
+document.getElementById("toggleBarBtn").onclick = () => document.body.classList.add("collapsed");
+document.getElementById("reopenBarBtn").onclick = () => document.body.classList.remove("collapsed");
+
 const getActiveTab = () => tabs.find(t => t.id === activeTabId);
-function updateBar() {
-  const t = getActiveTab();
-  if (!t) return;
-  if (t.loading) { loadingBar.className = ""; void loadingBar.offsetWidth; loadingBar.classList.add("active"); }
-  else if (loadingBar.classList.contains("active")) { loadingBar.className = "done"; }
-}
 function setLoading(tab, val) {
   tab.loading = val;
   tab.tabEl.classList.toggle("loading", val);
-  if (tab.id === activeTabId) updateBar();
+  if (tab.id === activeTabId) loadingBar.className = val ? "active" : "done";
 }
 function createTab() {
   const id = ++tabCounter, tabEl = document.createElement("div"), iframe = document.createElement("iframe");
@@ -59,7 +54,6 @@ function switchTab(id) {
     t.iframe.classList.toggle("active", on);
     if (on) { urlInput.value = t.url; engineSelect.value = t.engine; }
   }
-  updateBar();
 }
 function closeTab(id) {
   const idx = tabs.findIndex(t => t.id === id);
@@ -70,11 +64,19 @@ function closeTab(id) {
 }
 newTabBtn.onclick = () => { createTab(); urlInput.focus(); };
 engineSelect.onchange = () => { const t = getActiveTab(); if (t) t.engine = engineSelect.value; };
-document.getElementById("backBtn").onclick = () => { const t = getActiveTab(); if (t) try { setLoading(t, true); t.iframe.contentWindow.history.back(); } catch { setLoading(t, false); } };
-document.getElementById("fwdBtn").onclick = () => { const t = getActiveTab(); if (t) try { setLoading(t, true); t.iframe.contentWindow.history.forward(); } catch { setLoading(t, false); } };
-document.getElementById("reloadBtn").onclick = () => { const t = getActiveTab(); if (t) try { setLoading(t, true); t.iframe.contentWindow.location.reload(); } catch { setLoading(t, false); } };
+document.getElementById("backBtn").onclick = () => { try { getActiveTab()?.iframe.contentWindow.history.back(); } catch {} };
+document.getElementById("fwdBtn").onclick = () => { try { getActiveTab()?.iframe.contentWindow.history.forward(); } catch {} };
+document.getElementById("reloadBtn").onclick = () => { try { getActiveTab()?.iframe.contentWindow.location.reload(); } catch {} };
 
-document.getElementById("bar").onsubmit = async e => {
+function getSearchUrl(query) {
+  const s = searchSelect.value;
+  const base = s === "edge" ? ["https://www", "bing", "com/search"].join(".")
+             : s === "duck" ? ["https://duckduckgo", "com/"].join(".")
+             : ["https://www", "google", "com/search"].join(".");
+  return base + "?" + "q=" + encodeURIComponent(query);
+}
+
+document.getElementById("bar").addEventListener("submit", async e => {
   e.preventDefault();
   const tab = getActiveTab();
   setLoading(tab, true);
@@ -85,8 +87,8 @@ document.getElementById("bar").onsubmit = async e => {
     currentWisp = wisp;
   }
   const raw = urlInput.value.trim(), eng = engineSelect.value;
-  const url = /^https?:\/\//i.test(raw) ? raw : (raw.includes(".") && !raw.includes(" ") ? "https://" + raw : ["https://www", "google", "com/search"].join(".") + "?" + "q=" + encodeURIComponent(raw));
+  const url = /^https?:\/\//i.test(raw) ? raw : (raw.includes(".") && !raw.includes(" ") ? "https://" + raw : getSearchUrl(raw));
   tab.url = raw; tab.engine = eng; tab.tabEl.querySelector(".tab-title").textContent = tab.title = raw;
   tab.iframe.src = eng === "scramjet" ? scramjet.encodeUrl(url) : __uv$config.prefix + __uv$config.encodeUrl(url);
-};
+});
 createTab();

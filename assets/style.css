@@ -1,5 +1,9 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; background: #0f172a; color: #f8fafc; overflow: hidden; }
+body.collapsed #topChrome { display: none; }
+#reopenBarBtn { display: none; position: fixed; top: 6px; right: 12px; z-index: 9999; padding: 4px 10px; border-radius: 6px; border: 1px solid #475569; background: rgba(15, 23, 42, 0.85); color: #f8fafc; cursor: pointer; font-size: 12px; }
+#reopenBarBtn:hover { background: #3b82f6; }
+body.collapsed #reopenBarBtn { display: block; }
 #tabBar { display: flex; align-items: center; gap: 4px; padding: 6px 8px 0; background: #020617; border-bottom: 1px solid #1e293b; overflow-x: auto; }
 .tab { display: flex; align-items: center; gap: 7px; padding: 7px 12px; background: #0f172a; color: #94a3b8; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 13px; max-width: 195px; min-width: 115px; user-select: none; border: 1px solid transparent; border-bottom: none; }
 .tab.active { background: #1e293b; color: #f8fafc; border-color: #334155; font-weight: 600; }
@@ -11,9 +15,10 @@ body { margin: 0; font-family: system-ui, sans-serif; display: flex; flex-direct
 .tab-close:hover { background: #334155; color: #f8fafc; }
 #newTabBtn { padding: 5px 10px; margin-bottom: 4px; background: transparent; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; cursor: pointer; font-size: 16px; }
 #bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: #1e293b; border-bottom: 1px solid #334155; }
-.nav-btn, select, input { padding: 7px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 14px; }
-#urlInput { flex: 2; min-width: 200px; }
-#wispInput { flex: 1; min-width: 170px; color: #94a3b8; }
+.nav-btn, select, input { padding: 7px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 13px; }
+.nav-btn:hover { background: #334155; cursor: pointer; }
+#urlInput { flex: 2; min-width: 180px; }
+#wispInput { flex: 1; min-width: 160px; color: #64748b; opacity: 0.75; cursor: not-allowed; }
 #goBtn { padding: 8px 14px; border-radius: 6px; cursor: pointer; background: #3b82f6; border: none; color: #fff; font-weight: 600; }
 #loadingBar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0%; background: #38bdf8; box-shadow: 0 0 8px #38bdf8; opacity: 0; pointer-events: none; }
 #loadingBar.active { opacity: 1; width: 78%; transition: width 8s cubic-bezier(0.1, 0.5, 0.1, 1), opacity 0.15s; }
