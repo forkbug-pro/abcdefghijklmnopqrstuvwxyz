@@ -8,6 +8,23 @@ const bareMux = new BareMux.BareMuxConnection(new URL("./assets/bare-worker.js",
 const EpoxyClient = EpoxyModule.EpoxyClient || EpoxyModule.default || EpoxyModule;
 let sjController = null, uvReady = false, activeTabId = null, tabCounter = 0;
 
+function createSjTransport(wispUrl) {
+  const client = new EpoxyClient({ wisp: wispUrl });
+  return {
+    get ready() { return client.ready; },
+    async init() { if (client.init) await client.init(); },
+    connect(...args) { return client.connect(...args); },
+    async request(remote, method, body, headers, signal) {
+      if (!client.ready && client.init) await client.init();
+      const res = await client.request(remote, method, body, headers, signal);
+      if (res && res.headers && typeof res.headers[Symbol.iterator] !== "function") {
+        res.headers = Object.entries(res.headers);
+      }
+      return res;
+    }
+  };
+}
+
 const tabs = [], tabBar = document.getElementById("tabBar"), newTabBtn = document.getElementById("newTabBtn");
 const framesContainer = document.getElementById("frames"), urlInput = document.getElementById("urlInput");
 const engineSelect = document.getElementById("engine"), searchSelect = document.getElementById("searchEngine");
@@ -23,7 +40,7 @@ const ready = (async () => {
   const { Controller } = window.$scramjetController;
   sjController = new Controller({
     serviceworker: activeSW,
-    transport: new EpoxyClient({ wisp }),
+    transport: createSjTransport(wisp),
     config: {
       prefix: assetsPath + "sj/",
       scramjetPath: assetsPath + "scramjet.js",
