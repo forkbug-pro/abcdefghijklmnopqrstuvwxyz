@@ -50,8 +50,27 @@
 
     async function setup() {
       await scramjet.init();
-      await navigator.serviceWorker.register("./assets/sw.js", { scope: assetsPath });
-      await navigator.serviceWorker.register("./assets/uv-sw.js", { scope: assetsPath + "uv/service/" });
+
+      // Remove old separate UV worker if present
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const r of regs) {
+        if (r.active && r.active.scriptURL.endsWith("uv-sw.js")) {
+          await r.unregister();
+        }
+      }
+
+      const reg = await navigator.serviceWorker.register("./assets/sw.js", { scope: assetsPath });
+      await reg.update();
+
+      // Wait until the unified Service Worker is fully active before allowing navigation
+      const sw = reg.installing || reg.waiting || reg.active;
+      if (sw && sw.state !== "activated") {
+        await new Promise((resolve) => {
+          sw.addEventListener("statechange", () => {
+            if (sw.state === "activated") resolve();
+          });
+        });
+      }
     }
 
     const ready = setup();
@@ -69,7 +88,7 @@
 
       const wispUrl = document.getElementById("wispInput").value.trim();
       if (wispUrl !== currentWisp) {
-        const libcurlAbsoluteUrl = new URL("./assets/libcurl.mjs", location.href).href;
+        const libcurlAbsoluteUrl = new URL("./assets/libcurl-v1.mjs", location.href).href;
         await connection.setTransport(libcurlAbsoluteUrl, [{ wisp: wispUrl }]);
         currentWisp = wispUrl;
       }
