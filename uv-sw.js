@@ -1,6 +1,6 @@
-importScripts("https://jsdelivr.net");
+importScripts("./uv.bundle.js");
 importScripts("./uv.config.js");
-importScripts(__uv$config.sw);
+importScripts("./uv.sw.js");
 
 const uv = new UVServiceWorker();
 
