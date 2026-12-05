@@ -14,9 +14,9 @@
     button:hover { background: #2563eb; }
     iframe { flex: 1; border: none; width: 100%; background: #ffffff; }
   </style>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
+  <script src="./bare-index.js"></script>
+  <script src="./scramjet.all.js"></script>
+  <script src="./uv.bundle.js"></script>
   <script src="./uv.config.js"></script>
 </head>
 <body>
@@ -32,15 +32,12 @@
   <iframe id="frame"></iframe>
 
   <script>
-    const SCRAM_CDN = "https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@1.1.0/dist";
-    const LIBCURL_CDN = "https://jsdelivr.net";
-
     const { ScramjetController } = $scramjetLoadController();
     const scramjet = new ScramjetController({
       files: {
-        wasm: `${SCRAM_CDN}/scramjet.wasm.wasm`,
-        all: `${SCRAM_CDN}/scramjet.all.js`,
-        sync: `${SCRAM_CDN}/scramjet.sync.js`,
+        wasm: "./scramjet.wasm.wasm",
+        all: "./scramjet.all.js",
+        sync: "./scramjet.sync.js",
       },
     });
 
@@ -68,7 +65,8 @@
 
       const wispUrl = document.getElementById("wispInput").value.trim();
       if (wispUrl !== currentWisp) {
-        await connection.setTransport(LIBCURL_CDN, [{ wisp: wispUrl }]);
+        const libcurlAbsoluteUrl = new URL("./libcurl.mjs", location.href).href;
+        await connection.setTransport(libcurlAbsoluteUrl, [{ wisp: wispUrl }]);
         currentWisp = wispUrl;
       }
 
