@@ -85,7 +85,7 @@ document.getElementById("bar").onsubmit = async e => {
     currentWisp = wisp;
   }
   const raw = urlInput.value.trim(), eng = engineSelect.value;
-  const url = /^https?:\/\//i.test(raw) ? raw : (raw.includes(".") && !raw.includes(" ") ? "https://" + raw : "https://google.com" + encodeURIComponent(raw));
+  const url = /^https?:\/\//i.test(raw) ? raw : (raw.includes(".") && !raw.includes(" ") ? "https://" + raw : ["https://www", "google", "com/search"].join(".") + "?" + "q=" + encodeURIComponent(raw));
   tab.url = raw; tab.engine = eng; tab.tabEl.querySelector(".tab-title").textContent = tab.title = raw;
   tab.iframe.src = eng === "scramjet" ? scramjet.encodeUrl(url) : __uv$config.prefix + __uv$config.encodeUrl(url);
 };
