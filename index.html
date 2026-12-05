@@ -32,22 +32,26 @@
   <iframe id="frame"></iframe>
 
   <script>
+    const basePath = new URL("./", location.href).pathname;
+
     const { ScramjetController } = $scramjetLoadController();
     const scramjet = new ScramjetController({
+      prefix: basePath + "scramjet/",
       files: {
-        wasm: "./scramjet.wasm.wasm",
-        all: "./scramjet.all.js",
-        sync: "./scramjet.sync.js",
+        wasm: basePath + "scramjet.wasm.wasm",
+        all: basePath + "scramjet.all.js",
+        sync: basePath + "scramjet.sync.js",
       },
     });
 
-    const connection = new BareMux.BareMuxConnection("./bare-worker.js");
+    const workerUrl = new URL("./bare-worker.js", location.href).href;
+    const connection = new BareMux.BareMuxConnection(workerUrl);
     let currentWisp = "";
 
     async function setup() {
       await scramjet.init();
-      await navigator.serviceWorker.register("./sw.js", { scope: "./" });
-      await navigator.serviceWorker.register("./uv-sw.js", { scope: "./uv/service/" });
+      await navigator.serviceWorker.register("./sw.js", { scope: basePath });
+      await navigator.serviceWorker.register("./uv-sw.js", { scope: basePath + "uv/service/" });
     }
 
     const ready = setup();
