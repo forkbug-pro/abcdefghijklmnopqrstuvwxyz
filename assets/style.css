@@ -43,3 +43,50 @@ body.collapsed #reopenBarBtn { display: block; }
 #wakeOverlay h2 { margin: 0 0 8px; font-size: 22px; color: #f8fafc; }
 #wakeOverlay p { margin: 0 0 12px; font-size: 14px; color: #94a3b8; max-width: 380px; line-height: 1.5; }
 #wakeTimer { font-family: monospace; font-size: 14px; color: #38bdf8; background: #0f172a; padding: 4px 12px; border-radius: 999px; border: 1px solid #1e293b; }
+
+/* Themes */
+[data-theme="red"] {
+  --bg: #17090d; --bg-deep: #0d0407; --surface: #240f15; --surface-2: #31141c; --surface-3: #421b26;
+  --accent: #f43f5e; --accent-2: #fb923c; --gradient: linear-gradient(135deg, #f43f5e, #fb923c);
+  --ring: 0 0 0 3px rgba(244, 63, 94, 0.32);
+}
+[data-theme="light"] {
+  --bg: #f1f5f9; --bg-deep: #e2e8f0; --surface: #ffffff; --surface-2: #f8fafc; --surface-3: #e2e8f0;
+  --border: rgba(15, 23, 42, 0.12); --border-strong: rgba(15, 23, 42, 0.24);
+  --text: #0f172a; --text-dim: #475569; --accent: #4f46e5; --accent-2: #0284c7;
+  --gradient: linear-gradient(135deg, #4f46e5, #0284c7); --ring: 0 0 0 3px rgba(79, 70, 229, 0.25);
+}
+
+/* Bookmarks Bar */
+#bookmarkBar { display: none; align-items: center; gap: 6px; padding: 5px 10px; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+#bookmarkBar.has-items { display: flex; }
+.bm-item { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-size: 12px; cursor: pointer; white-space: nowrap; }
+.bm-item:hover { border-color: var(--accent); background: var(--surface-3); }
+.bm-del { opacity: 0.6; font-size: 13px; padding-left: 2px; }
+.bm-del:hover { opacity: 1; color: #f43f5e; }
+#bookmarkBtn.saved { color: #facc15; }
+
+/* Autocomplete */
+.url-wrap { position: relative; flex: 2; min-width: 180px; display: flex; }
+.url-wrap #urlInput { width: 100%; }
+#acList { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,0.4); z-index: 50; display: none; max-height: 220px; overflow-y: auto; padding: 4px; }
+#acList.open { display: block; }
+.ac-item { padding: 8px 12px; border-radius: 8px; font-size: 12.5px; color: var(--text); cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+.ac-item:hover { background: var(--surface-3); }
+.ac-sub { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
+
+/* Settings Modal & Cloak Banner */
+#settingsModal { position: fixed; inset: 0; z-index: 9000; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(6px); padding: 16px; }
+#settingsModal.open { display: flex; }
+.settings-card { width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 18px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.5); color: var(--text); }
+.settings-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.settings-head h2 { margin: 0; font-size: 18px; }
+.set-group { border-top: 1px solid var(--border); padding: 12px 0; display: flex; flex-direction: column; gap: 10px; }
+.set-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; }
+.set-row small { display: block; color: var(--text-dim); font-size: 11.5px; }
+.set-col { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.set-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-3); color: var(--text); cursor: pointer; font-size: 12.5px; }
+.set-btn:hover { border-color: var(--accent); }
+.set-btn.danger:hover { border-color: #f43f5e; color: #fb7185; }
+#cloakBanner { display: none; align-items: center; justify-content: center; gap: 10px; padding: 6px 12px; background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 500; }
+#cloakBanner.show { display: flex; }
