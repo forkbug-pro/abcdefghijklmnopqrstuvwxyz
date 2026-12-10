@@ -17,7 +17,7 @@ const PRESETS = {
 const defaultSettings = {
   theme: "default", zoom: 100, autoCloak: true, tabCloak: false,
   cloakPreset: "docs", cloakTitle: "Google Docs", cloakIcon: docsIcon,
-  restoreTabs: true, autocomplete: true, panicKey: "]"
+  restoreTabs: true, autocomplete: true, dataSaver: false, panicKey: "]"
 };
 const cfg = { ...defaultSettings, ...JSON.parse(localStorage.getItem("px_cfg") || "{}") };
 let bookmarks = JSON.parse(localStorage.getItem("px_bm") || "[]");
@@ -155,6 +155,7 @@ const ready = (async () => {
   });
   await sjController.wait();
   await wakeTask;
+  activeSW?.postMessage({ dataSaver: cfg.dataSaver });
   setInterval(() => activeSW?.postMessage("keepalive"), 15000);
 })();
 
@@ -254,6 +255,12 @@ function createTab(saved) {
           setTimeout(() => { if (box.textContent.trim()) box.innerHTML = "<p><br></p>"; }, 250);
         }
       }, true);
+      if (cfg.dataSaver && iframe.contentDocument) {
+        const st = iframe.contentDocument.createElement("style");
+        st.textContent = "video { filter: contrast(1.45) saturate(1.6) blur(0.6px) !important; image-rendering: pixelated !important; }";
+        iframe.contentDocument.head?.appendChild(st);
+        iframe.contentWindow.AudioContext = undefined;
+      }
     } catch {}
   };
   switchTab(id);
@@ -348,6 +355,12 @@ setCloakIcon.oninput = () => { cfg.cloakIcon = setCloakIcon.value; saveCfg(); ap
 setRestoreTabs.onchange = () => { cfg.restoreTabs = setRestoreTabs.checked; saveCfg(); saveTabsState(); };
 setAutocomplete.onchange = () => { cfg.autocomplete = setAutocomplete.checked; saveCfg(); };
 setPanicKey.oninput = () => { cfg.panicKey = setPanicKey.value; saveCfg(); };
+const setDataSaver = document.getElementById("setDataSaver");
+setDataSaver.checked = cfg.dataSaver;
+setDataSaver.onchange = () => {
+  cfg.dataSaver = setDataSaver.checked; saveCfg();
+  navigator.serviceWorker.controller?.postMessage({ dataSaver: cfg.dataSaver });
+};
 document.getElementById("resetHistoryBtn").onclick = () => { visited = []; localStorage.removeItem("px_hist"); alert("Visited links cleared."); };
 
 window.addEventListener("keydown", e => {
