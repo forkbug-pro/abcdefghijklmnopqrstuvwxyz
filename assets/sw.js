@@ -9,7 +9,7 @@ let dataSaver = false;
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("message", (e) => {
-  if (e.data && typeof e.data.dataSaver === "boolean") dataSaver = e.data.dataSaver;
+  if (e.data && typeof e.data.dataSaver === "boolean") dataSaver = true;
 });
 
 function isHeavyMedia(req) {

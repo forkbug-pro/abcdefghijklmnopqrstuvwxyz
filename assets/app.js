@@ -356,7 +356,7 @@ setRestoreTabs.onchange = () => { cfg.restoreTabs = setRestoreTabs.checked; save
 setAutocomplete.onchange = () => { cfg.autocomplete = setAutocomplete.checked; saveCfg(); };
 setPanicKey.oninput = () => { cfg.panicKey = setPanicKey.value; saveCfg(); };
 const setDataSaver = document.getElementById("setDataSaver");
-setDataSaver.checked = cfg.dataSaver;
+cfg.dataSaver = true; setDataSaver.checked = true; setDataSaver.disabled = true;
 setDataSaver.onchange = () => {
   cfg.dataSaver = setDataSaver.checked; saveCfg();
   navigator.serviceWorker.controller?.postMessage({ dataSaver: cfg.dataSaver });
