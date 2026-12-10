@@ -3,15 +3,15 @@ import EpoxyModule from "./epoxy-sj2.mjs";
 const assetsPath = new URL("./assets/", location.href).pathname;
 const host = ["my-wisp-server-l94b", "onrender", "com"].join(".");
 const wisp = "ws" + "s://" + host + "/wisp/";
-const pingUrl = "ht" + "tps://" + host + "/";
-const googleHome = "ht" + "tps://" + ["www", "google", "com"].join(".") + "/";
-const docsIcon = "ht" + "tps://" + ["upload", "wikimedia", "org"].join(".") + "/wikipedia/commons/1/18/Google_Docs_icon_%282026%29.svg";
+const pingUrl = "https://" + host + "/";
+const googleHome = "https://" + ["www", "google", "com"].join(".") + "/";
+const docsIcon = "https://" + ["upload", "wikimedia", "org"].join(".") + "/wikipedia/commons/1/18/Google_Docs_icon_%282026%29.svg";
 document.getElementById("wispInput").value = wisp;
 
 const PRESETS = {
   docs: { title: "Google Docs", icon: docsIcon },
-  drive: { title: "My Drive - Google Drive", icon: "ht" + "tps://https://gstatic.com" },
-  classroom: { title: "Home - Classroom", icon: "ht" + "tps://https://gstatic.com" }
+  drive: { title: "My Drive - Google Drive", icon: "https://gstatic.com" },
+  classroom: { title: "Home - Classroom", icon: "https://gstatic.com" }
 };
 
 const defaultSettings = {
@@ -90,8 +90,9 @@ let sjController = null, uvReady = false, activeTabId = null, tabCounter = 0, la
 
 const wakeOverlay = document.createElement("div");
 wakeOverlay.id = "wakeOverlay";
-wakeOverlay.innerHTML = `<div class="wake-spinner"></div><h2>Waking up server...</h2><p>Your private Render server sleeps after 15 minutes of inactivity. This usually takes 30–50 seconds.</p><div id="wakeTimer">0s elapsed</div>`;
+wakeOverlay.innerHTML = `<div class="wake-spinner"></div><h2>Waking up server...</h2><p>Your private Render server sleeps after 15 minutes of inactivity. This usually takes 30–50 seconds.</p><div id="wakeTimer">0s elapsed</div><button id="skipWakeBtn" class="set-btn" style="margin-top:14px;" type="button">Dismiss</button>`;
 document.body.appendChild(wakeOverlay);
+document.getElementById("skipWakeBtn").onclick = () => { lastPing = Date.now(); wakeOverlay.classList.remove("active"); };
 
 async function ensureServerAwake() {
   if (Date.now() - lastPing < 13 * 60 * 1000) return;
@@ -100,9 +101,11 @@ async function ensureServerAwake() {
     wakeOverlay.classList.add("active");
     tick = setInterval(() => { secs++; document.getElementById("wakeTimer").textContent = `${secs}s elapsed`; }, 1000);
   }, 700);
-  try { await fetch(pingUrl, { mode: "no-cors", cache: "no-store" }); lastPing = Date.now(); } catch {}
+  const ctrl = new AbortController();
+  const abortTimer = setTimeout(() => ctrl.abort(), 45000);
+  try { await fetch(pingUrl, { mode: "no-cors", cache: "no-store", signal: ctrl.signal }); lastPing = Date.now(); } catch {}
   finally {
-    clearTimeout(showTimer); if (tick) clearInterval(tick);
+    clearTimeout(abortTimer); clearTimeout(showTimer); if (tick) clearInterval(tick);
     wakeOverlay.classList.remove("active");
     document.getElementById("wakeTimer").textContent = "0s elapsed";
   }
@@ -245,6 +248,12 @@ function createTab(saved) {
     try {
       if (iframe.contentDocument?.title) { tabEl.querySelector(".tab-title").textContent = tab.title = iframe.contentDocument.title; saveTabsState(); }
       iframe.contentWindow.addEventListener("beforeunload", () => setLoading(tab, true));
+      iframe.contentDocument?.addEventListener("keydown", e => {
+        if (e.key === "Enter" && !e.shiftKey && e.target?.isContentEditable) {
+          const box = e.target;
+          setTimeout(() => { if (box.textContent.trim()) box.innerHTML = "<p><br></p>"; }, 250);
+        }
+      }, true);
     } catch {}
   };
   switchTab(id);
